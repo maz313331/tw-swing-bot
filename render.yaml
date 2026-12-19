@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: tw-swing-bot
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: TZ
+        value: Asia/Taipei
+      - key: AUTO_APPROVE_NEW_USERS
+        value: "true"
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: ADMIN_TELEGRAM_ID
+        sync: false
+      - key: GMAIL_USER
+        sync: false
+      - key: GMAIL_APP_PASSWORD
+        sync: false
+      - key: CRON_SECRET
+        generateValue: true
+      - key: FINMIND_API_TOKEN
+        sync: false

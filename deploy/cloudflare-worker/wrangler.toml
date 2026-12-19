@@ -1,0 +1,11 @@
+name = "tw-swing-bot-scheduler"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[triggers]
+# 週一至週五 UTC 08:40 = 台灣時間 16:40
+crons = ["40 8 * * 1-5"]
+
+[vars]
+GITHUB_WORKFLOW = "daily_schedule.yml"
+GITHUB_REF = "main"

@@ -1,0 +1,24 @@
+services:
+  bot:
+    build: .
+    container_name: tw-swing-bot-server
+    restart: unless-stopped
+    command: python bot_server.py
+    env_file:
+      - .env
+    volumes:
+      - ./users_data.json:/app/users_data.json
+      - ./reports:/app/reports
+      - ./logs:/app/logs
+
+  scheduler:
+    build: .
+    container_name: tw-swing-bot-scheduler
+    restart: unless-stopped
+    command: python daily_scheduler.py
+    env_file:
+      - .env
+    volumes:
+      - ./users_data.json:/app/users_data.json
+      - ./reports:/app/reports
+      - ./logs:/app/logs

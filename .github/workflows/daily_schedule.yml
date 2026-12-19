@@ -1,0 +1,35 @@
+name: TW-Swing-Bot Daily Schedule
+
+on:
+  schedule:
+    # 週一至週五 16:40（Asia/Taipei = UTC+8，故對應 UTC 08:40）
+    - cron: "40 8 * * 1-5"
+  workflow_dispatch:
+
+jobs:
+  run-daily-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run daily post-market analysis and notifications
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          ADMIN_TELEGRAM_ID: ${{ secrets.ADMIN_TELEGRAM_ID }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          FINMIND_API_TOKEN: ${{ secrets.FINMIND_API_TOKEN }}
+          AUTO_APPROVE_NEW_USERS: ${{ secrets.AUTO_APPROVE_NEW_USERS || 'true' }}
+        run: python daily_scheduler.py --now
