@@ -558,3 +558,44 @@ def test_health_server_and_run_daily_auth(monkeypatch) -> None:
         server.server_close()
 
     assert triggered == [True]
+
+
+def test_format_scan_report_includes_stock_name(monkeypatch) -> None:
+    """驗證 /scan 海選報告顯示慣用中文股名（含舊快取缺少 name 欄位時自動補查）。"""
+    monkeypatch.setattr(
+        strategy_core,
+        "fetch_stock_name_map",
+        lambda: {"2618": "長榮航", "2454": "聯發科"},
+    )
+    light = {"emoji": "🟢", "light": "綠燈", "max_position_pct": "80%～100%"}
+    scan_res = {
+        "scanned_count": 500,
+        "buy_zone": [],
+        "watch_zone": [],
+        "matches": [
+            {
+                "symbol": "2618",
+                "name": "長榮航",
+                "close": 47.65,
+                "stop_loss_2atr": 43.84,
+                "position": "季線上",
+                "bias_warn": "⚠️乖離偏高",
+                "pe": 9.16,
+                "yield_pct": 4.44,
+                "inst_lots": 8246,
+            },
+            {
+                "symbol": "2454",
+                "close": 1350.0,
+                "stop_loss_2atr": 1242.0,
+                "position": "季線下",
+                "bias_warn": "正常",
+                "pe": 20.0,
+                "yield_pct": 3.0,
+                "inst_lots": 100,
+            },
+        ],
+    }
+    text = bot_server._format_scan_report("A", light, scan_res, from_cache=True)
+    assert "2618 長榮航 收 47.65" in text
+    assert "2454 聯發科 收 1350.0" in text

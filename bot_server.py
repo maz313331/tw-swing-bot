@@ -506,8 +506,17 @@ def _build_scan_keyboard() -> InlineKeyboardMarkup:
     )
 
 
-def _format_scan_item(item: dict[str, Any]) -> str:
-    """將單檔海選標的格式化為含分析師 4 項體檢標籤的精簡文字。"""
+def _format_scan_item(
+    item: dict[str, Any],
+    name_map: dict[str, str] | None = None,
+) -> str:
+    """將單檔海選標的格式化為含中文股名與分析師 4 項體檢標籤的精簡文字。"""
+    symbol = str(item["symbol"])
+    stock_name = str(item.get("name") or "").strip()
+    if not stock_name:
+        stock_name = strategy_core.get_stock_name(symbol, name_map=name_map)
+    label = f"{symbol} {stock_name}" if stock_name else symbol
+
     pe_str = f"PE:{item['pe']}" if item.get("pe") is not None else "PE:-"
     yld_str = (
         f"殖:{item['yield_pct']}%"
@@ -518,7 +527,7 @@ def _format_scan_item(item: dict[str, Any]) -> str:
     inst_str = f"法人:{inst:+d}張" if inst is not None else "法人:-"
     warn_str = f" {item['bias_warn']}" if item.get("bias_warn") != "正常" else ""
     return (
-        f"• {item['symbol']} 收 {item['close']}｜停損 {item['stop_loss_2atr']}\n"
+        f"• {label} 收 {item['close']}｜停損 {item['stop_loss_2atr']}\n"
         f"  [{item['position']}{warn_str}｜{pe_str} {yld_str}｜{inst_str}]"
     )
 
@@ -529,7 +538,7 @@ def _format_scan_report(
     scan_res: dict[str, Any],
     from_cache: bool = False,
 ) -> str:
-    """將海選結果與大盤紅綠燈格式化為 Telegram 報告（含策略說明）。"""
+    """將海選結果與大盤紅綠燈格式化為 Telegram 報告（含中文股名與策略說明）。"""
     label = _SCAN_MODE_LABELS.get(mode, mode)
     cache_note = "⚡ 快取結果" if from_cache else ""
     lines = [
@@ -539,6 +548,16 @@ def _format_scan_report(
         "",
     ]
 
+    # 若快取或資料中缺少股名，統一先抓一次對照表避免重複查詢
+    all_items = (
+        list(scan_res.get("buy_zone", []))
+        + list(scan_res.get("watch_zone", []))
+        + list(scan_res.get("matches", []))
+    )
+    name_map: dict[str, str] | None = None
+    if any(not str(i.get("name") or "").strip() for i in all_items):
+        name_map = strategy_core.fetch_stock_name_map()
+
     for desc_line in _SCAN_MODE_DESCRIPTIONS.get(mode, []):
         lines.append(desc_line)
     lines.append("")
@@ -547,14 +566,14 @@ def _format_scan_report(
         lines.append("🟢 【買進區：已連 2 日站上 5 日線】")
         if scan_res["buy_zone"]:
             for item in scan_res["buy_zone"][:10]:
-                lines.append(_format_scan_item(item))
+                lines.append(_format_scan_item(item, name_map=name_map))
         else:
             lines.append("• 目前無符合標的")
 
         lines.append("\n🟡 【觀察區：剛爆量大戶增】")
         if scan_res["watch_zone"]:
             for item in scan_res["watch_zone"][:10]:
-                lines.append(_format_scan_item(item))
+                lines.append(_format_scan_item(item, name_map=name_map))
         else:
             lines.append("• 目前無符合標的")
     else:
@@ -562,7 +581,7 @@ def _format_scan_report(
         lines.append(f"🎯 【符合條件標的】（共 {len(matches)} 檔，顯示前 12 檔）")
         if matches:
             for item in matches[:12]:
-                lines.append(_format_scan_item(item))
+                lines.append(_format_scan_item(item, name_map=name_map))
         else:
             lines.append("• 目前無符合條件標的")
 
